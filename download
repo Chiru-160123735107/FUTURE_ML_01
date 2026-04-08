@@ -1,0 +1,26 @@
+import * as faceapi from '@vladmandic/face-api';
+
+export const loadModels = async () => {
+  const MODEL_URL = 'https://cdn.jsdelivr.net/gh/vladmandic/face-api/model';
+  await Promise.all([
+    faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL),
+    faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL),
+    faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL),
+  ]);
+};
+
+export const getFaceDescriptors = async (input: HTMLVideoElement | HTMLImageElement) => {
+  const detections = await faceapi
+    .detectAllFaces(input, new faceapi.TinyFaceDetectorOptions())
+    .withFaceLandmarks()
+    .withFaceDescriptors();
+  return detections;
+};
+
+export const createMatcher = (users: any[]) => {
+  const labeledDescriptors = users.map(user => {
+    const descriptors = user.descriptors.map((d: any) => new Float32Array(Object.values(d)));
+    return new faceapi.LabeledFaceDescriptors(user.id.toString(), descriptors);
+  });
+  return new faceapi.FaceMatcher(labeledDescriptors, 0.6);
+};
